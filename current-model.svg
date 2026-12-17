@@ -1,0 +1,134 @@
+<svg viewBox="0 0 920 624" width="920" height="624" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Static worked example of the current knowledge bank taxonomy">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#525252"/>
+    </marker>
+  </defs>
+  <style>
+    .bg { fill: #fafafa; }
+    .box { fill: #ffffff; stroke: #8a8a8a; stroke-width: 1.25; rx: 7; }
+    .box-dash { fill: #ffffff; stroke: #8a8a8a; stroke-width: 1.25; stroke-dasharray: 5 4; rx: 7; }
+    .group { fill: #f2f2f2; stroke: #999999; stroke-width: 1.25; rx: 8; }
+    .kind { font: 600 13px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #171717; }
+    .title { font: 600 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #171717; }
+    .path { font: 400 11px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #525252; }
+    .body { font: 400 11px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #404040; }
+    .edge-lbl { font: 500 11px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #404040; }
+    .edge { fill: none; stroke: #525252; stroke-width: 1.35; marker-end: url(#arrow); }
+    .edge-dash { fill: none; stroke: #525252; stroke-width: 1.25; stroke-dasharray: 4 3; marker-end: url(#arrow); }
+    .rule { stroke: #e5e5e5; stroke-width: 1; }
+  </style>
+
+  <rect class="bg" x="0" y="0" width="920" height="624" rx="10"/>
+
+  <!-- Self-loop for grew_out_of -->
+  <path class="edge" d="M 382 48 C 382 14, 514 14, 514 46"/>
+  <text class="edge-lbl" x="352" y="13">grew_out_of: 2026-10-door-knock</text>
+
+  <!-- Campaign -->
+  <rect class="box" x="16" y="56" width="234" height="134"/>
+  <text class="kind" x="28" y="77">Campaign</text>
+  <text class="path" x="28" y="94">campaigns/regional-col.md</text>
+  <line class="rule" x1="28" y1="104" x2="238" y2="104"/>
+  <text class="title" x="28" y="121">Regional cost of living 2027</text>
+  <text class="body" x="28" y="139">state: current · owner: person-a</text>
+  <text class="body" x="28" y="156">ends: 2027-03-31</text>
+  <text class="body" x="28" y="173">Optional grouping; ended not deleted</text>
+
+  <!-- Experiment -->
+  <rect class="box" x="306" y="48" width="292" height="150"/>
+  <text class="kind" x="318" y="69">Experiment</text>
+  <text class="path" x="318" y="86">experiments/2026-12-radio-messengers/</text>
+  <line class="rule" x1="318" y1="96" x2="586" y2="96"/>
+  <text class="title" x="318" y="113">Local messengers in regional radio</text>
+  <text class="body" x="318" y="131">stage: running · owner: person-b</text>
+  <text class="body" x="318" y="148">campaign: regional-col · rhythm: weekly</text>
+  <text class="body" x="318" y="165">index.md + tasks.csv + results.csv</text>
+  <text class="body" x="318" y="182">+ links.csv + discussion.md</text>
+
+  <!-- Learning -->
+  <rect class="box" x="656" y="48" width="248" height="150"/>
+  <text class="kind" x="668" y="69">Learning (claim)</text>
+  <text class="path" x="668" y="86">learnings/local-voices-win.md</text>
+  <line class="rule" x1="668" y1="96" x2="892" y2="96"/>
+  <text class="title" x="668" y="113">Local voices beat external experts</text>
+  <text class="body" x="668" y="131">confidence: medium (set by person)</text>
+  <text class="body" x="668" y="148">evidence: 2026-10-door-knock (for)</text>
+  <text class="body" x="668" y="165">evidence: 2026-12-radio (interim)</text>
+  <text class="body" x="668" y="182">review due when evidence changes</text>
+
+  <!-- Horizontal edges in Band 1 -->
+  <path class="edge" d="M 306 112 L 252 112"/>
+  <text class="edge-lbl" x="257" y="104">campaign</text>
+
+  <path class="edge" d="M 598 92 L 654 92"/>
+  <text class="edge-lbl" x="606" y="84">cites[]</text>
+
+  <path class="edge" d="M 656 144 L 600 144"/>
+  <text class="edge-lbl" x="603" y="160">evidence</text>
+
+  <!-- Data file (held) -->
+  <rect class="box-dash" x="16" y="250" width="256" height="190"/>
+  <text class="kind" x="28" y="272">Data file (held by default)</text>
+  <text class="path" x="28" y="289">experiments/.../data/wave-1.csv</text>
+  <line class="rule" x1="28" y1="299" x2="260" y2="299"/>
+  <text class="title" x="28" y="317">wave-1.csv (142,800 rows)</text>
+  <text class="body" x="28" y="336">Hidden from guests, AIs &amp; search</text>
+  <text class="body" x="28" y="353">until a member confirms in index.md:</text>
+  <text class="path" x="28" y="372">data: [{file, sha256,</text>
+  <text class="path" x="28" y="388">  respondent_level: true,</text>
+  <text class="path" x="28" y="404">  confirmed_by: person-b}]</text>
+  <text class="body" x="28" y="425">KB tabular files stay held (P2-05)</text>
+
+  <!-- Controlled building blocks container -->
+  <rect class="group" x="294" y="250" width="610" height="190"/>
+  <text class="kind" x="308" y="272">Controlled building blocks (four flat vocabularies)</text>
+
+  <!-- Strategy -->
+  <rect class="box" x="308" y="284" width="284" height="68"/>
+  <text class="title" x="320" y="303">Strategy · Local messengers</text>
+  <text class="path" x="320" y="320">strategies/local-messengers.md</text>
+  <text class="body" x="320" y="338">state: current · flat list, no parent key</text>
+
+  <!-- Audience -->
+  <rect class="box" x="606" y="284" width="284" height="68"/>
+  <text class="title" x="618" y="303">Audience · Regional voters</text>
+  <text class="path" x="618" y="320">audiences/regional-voters.md</text>
+  <text class="body" x="618" y="338">state: current · flat list, no parent key</text>
+
+  <!-- Channel -->
+  <rect class="box" x="308" y="362" width="284" height="68"/>
+  <text class="title" x="320" y="381">Channel · Community radio</text>
+  <text class="path" x="320" y="398">channels/community-radio.md</text>
+  <text class="body" x="320" y="416">state: current · flat list, no parent key</text>
+
+  <!-- Metric -->
+  <rect class="box" x="606" y="362" width="284" height="68"/>
+  <text class="title" x="618" y="381">Metric · Persuasion lift (pp)</text>
+  <text class="path" x="618" y="398">metrics/persuasion-lift.md</text>
+  <text class="body" x="618" y="416">primary_metric + results.csv column</text>
+
+  <!-- Vertical edges from Band 1 to Band 2 -->
+  <path class="edge" d="M 332 198 L 332 224 L 144 224 L 144 248"/>
+  <text class="edge-lbl" x="154" y="217">data[] (SHA-256 confirm gate)</text>
+
+  <path class="edge" d="M 462 198 L 462 248"/>
+  <text class="edge-lbl" x="470" y="220">strategies[], audiences[],</text>
+  <text class="edge-lbl" x="470" y="234">channels[], primary_metric</text>
+
+  <path class="edge" d="M 780 198 L 780 248"/>
+  <text class="edge-lbl" x="788" y="226">tagged with blocks</text>
+
+  <!-- Knowledge base (open folder tree) -->
+  <rect class="box-dash" x="16" y="484" width="888" height="124"/>
+  <text class="kind" x="28" y="506">Knowledge base (open folder tree, untyped headers)</text>
+  <text class="path" x="28" y="524">kb/guides/regional-framing-guide.md</text>
+  <line class="rule" x1="28" y1="534" x2="892" y2="534"/>
+  <text class="title" x="28" y="553">Regional framing guide</text>
+  <text class="body" x="28" y="572">Free nested folders · reads only title and links[] (e.g. Google Doc / Figma URLs); other YAML keys are ignored</text>
+  <text class="body" x="28" y="591">Connects to any page via wiki links: [[local-voices-win]], [[local-messengers]], [[2026-12-radio-messengers]]</text>
+
+  <!-- Dashed wiki-link edge from KB up to building blocks -->
+  <path class="edge-dash" d="M 599 484 L 599 442"/>
+  <text class="edge-lbl" x="607" y="467">wiki links [[name]] (rewritten on rename or move)</text>
+</svg>

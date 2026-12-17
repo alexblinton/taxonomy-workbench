@@ -1,0 +1,1139 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knowledge bank taxonomy and workbench</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-sub: #fafafa;
+    --bg-hover: #f0f0f0;
+    --fg: #171717;
+    --fg-muted: #525252;
+    --border: #c4c4c4;
+    --border-sub: #e5e5e5;
+    --warn: #b45309;
+    --danger: #b91c1c;
+    --ok: #15803d;
+    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111317;
+      --bg-sub: #181b21;
+      --bg-hover: #22262f;
+      --fg: #eceae4;
+      --fg-muted: #a1a4ad;
+      --border: #3a3f4b;
+      --border-sub: #262a33;
+      --warn: #f59e0b;
+      --danger: #f87171;
+      --ok: #4ade80;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--fg);
+    background: var(--bg);
+    font-variant-numeric: tabular-nums;
+  }
+  main {
+    max-width: 980px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+  }
+  header, section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  h1 { font-size: 26px; line-height: 1.2; margin: 0; letter-spacing: -0.015em; }
+  h2 { font-size: 19px; line-height: 1.3; margin: 0; }
+  h3 { font-size: 15px; line-height: 1.35; margin: 0; }
+  p { margin: 0; max-width: 74ch; }
+  a { color: inherit; text-underline-offset: 3px; }
+  .meta { color: var(--fg-muted); font-size: 13px; }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 28px;
+    margin: 4px 0 0;
+    padding: 10px 0;
+    border-top: 1px solid var(--border-sub);
+    border-bottom: 1px solid var(--border-sub);
+  }
+  .facts > div { min-width: 0; }
+  .facts dt { font-size: 12px; color: var(--fg-muted); margin: 0; }
+  .facts dd {
+    margin: 2px 0 0;
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .scroll { overflow-x: auto; max-width: 100%; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td {
+    text-align: left;
+    vertical-align: top;
+    padding: 8px 12px 8px 0;
+    border-bottom: 1px solid var(--border-sub);
+  }
+  th { font-size: 12px; color: var(--fg-muted); font-weight: 600; }
+  td.mono, code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    overflow-wrap: anywhere;
+  }
+  td pre {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+  }
+  .diagram-wrap {
+    border: 1px solid var(--border-sub);
+    border-radius: 8px;
+    padding: 14px;
+    background: var(--bg-sub);
+    overflow-x: auto;
+  }
+  .diagram-wrap svg { display: block; width: 100%; height: auto; min-width: 640px; }
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+  .wb-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 236px) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 680px) {
+    .wb-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  .panel {
+    border: 1px solid var(--border-sub);
+    border-radius: 8px;
+    padding: 14px;
+    background: var(--bg-sub);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .dim-list { display: flex; flex-direction: column; gap: 4px; }
+  .dim-btn {
+    width: 100%;
+    text-align: left;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--fg);
+    font: inherit;
+    font-size: 13.5px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .dim-btn:hover { background: var(--bg-hover); }
+  .dim-btn.active {
+    background: var(--bg);
+    border-color: var(--border);
+    font-weight: 600;
+  }
+  .dim-count {
+    font-size: 12px;
+    color: var(--fg-muted);
+    font-variant-numeric: tabular-nums;
+    font-family: var(--font-mono);
+    white-space: nowrap;
+  }
+  .status-tag {
+    font-size: 11px;
+    color: var(--warn);
+    font-weight: 500;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    flex: 1 1 150px;
+  }
+  label { font-size: 12px; color: var(--fg-muted); font-weight: 500; }
+  input[type="text"], select {
+    width: 100%;
+    min-width: 0;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--fg);
+    font: inherit;
+    font-size: 13.5px;
+  }
+  button, .btn-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--fg);
+    font: inherit;
+    font-size: 13px;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  button:hover, .btn-link:hover { background: var(--bg-hover); }
+  button.primary {
+    background: var(--fg);
+    color: var(--bg);
+    border-color: transparent;
+  }
+  button.primary:hover { opacity: 0.9; background: var(--fg); }
+  button.danger { color: var(--danger); }
+  button.small, .btn-link.small { padding: 4px 9px; font-size: 12px; }
+  .check-row { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; }
+  .check-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--fg);
+    font-weight: 400;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .terms-list { display: flex; flex-direction: column; gap: 6px; }
+  .term-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    border: 1px solid var(--border-sub);
+    border-radius: 6px;
+    background: var(--bg);
+    font-size: 13.5px;
+  }
+  .term-item.child { margin-left: 20px; }
+  .term-item.retired { text-decoration: line-through; color: var(--fg-muted); }
+  .term-meta {
+    font-size: 12px;
+    color: var(--fg-muted);
+    font-family: var(--font-mono);
+  }
+  .test-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+  @media (max-width: 720px) {
+    .test-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  .chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    padding: 4px 9px;
+    font-size: 12.5px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--fg);
+    cursor: pointer;
+  }
+  .chip.on {
+    background: var(--fg);
+    color: var(--bg);
+    border-color: transparent;
+  }
+  pre.code-box {
+    margin: 0;
+    padding: 12px;
+    border: 1px solid var(--border-sub);
+    border-radius: 6px;
+    background: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.5;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  details {
+    border: 1px solid var(--border-sub);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+  details > *:not(summary) { margin-top: 10px; }
+  .copy-msg { font-size: 12px; color: var(--ok); }
+  .notice {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-sub);
+    font-size: 13.5px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .notice[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Knowledge bank taxonomy and workbench</h1>
+  <p class="meta">18 December 2026 · Current workspace model with one worked example per record type, plus an interactive drafting workbench</p>
+  <p>Every record in the workspace is a plain markdown or CSV file under <code>content/</code>. Today it organises work around six record layers, four flat controlled vocabularies, and one open folder tree (<code>kb/</code>). Review the worked example first, then use the workbench below to test changes and share a link with your draft.</p>
+  <dl class="facts">
+    <div><dt>Record layers</dt><dd>6</dd></div>
+    <div><dt>Controlled vocabularies</dt><dd>4 (flat)</dd></div>
+    <div><dt>Typed links</dt><dd>11</dd></div>
+    <div><dt>Open folder tree</dt><dd>kb/</dd></div>
+    <div><dt>Dataset metadata</dt><dd>Untyped today</dd></div>
+  </dl>
+</header>
+
+<section id="current-model">
+  <div class="section-head">
+    <h2>How the knowledge bank works today (worked example)</h2>
+    <div class="row">
+      <a class="btn-link small" href="current-model.svg" target="_blank" rel="noopener">Open standalone SVG</a>
+      <a class="btn-link small" href="current-model.svg" download="knowledge-bank-current-model.svg">Download SVG</a>
+    </div>
+  </div>
+  <p>This static diagram traces one connected example across every record type and all four building blocks. Identity is the file or folder name, so renaming in the app rewrites every reference in one atomic change.</p>
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 920 624" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Static worked example of the current knowledge bank taxonomy">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--fg-muted)"/>
+        </marker>
+      </defs>
+      <style>
+        .box { fill: var(--bg); stroke: var(--border); stroke-width: 1.25; rx: 7; }
+        .box-dash { fill: var(--bg); stroke: var(--border); stroke-width: 1.25; stroke-dasharray: 5 4; rx: 7; }
+        .group { fill: var(--bg-sub); stroke: var(--border); stroke-width: 1.25; rx: 8; }
+        .kind { font: 600 13px var(--font-sans); fill: var(--fg); }
+        .title { font: 600 12px var(--font-sans); fill: var(--fg); }
+        .path { font: 400 11px var(--font-mono); fill: var(--fg-muted); }
+        .body { font: 400 11px var(--font-sans); fill: var(--fg-muted); }
+        .edge-lbl { font: 500 11px var(--font-sans); fill: var(--fg-muted); }
+        .edge { fill: none; stroke: var(--fg-muted); stroke-width: 1.35; marker-end: url(#arrow); }
+        .edge-dash { fill: none; stroke: var(--fg-muted); stroke-width: 1.25; stroke-dasharray: 4 3; marker-end: url(#arrow); }
+        .rule { stroke: var(--border-sub); stroke-width: 1; }
+      </style>
+
+      <path class="edge" d="M 382 48 C 382 14, 514 14, 514 46"/>
+      <text class="edge-lbl" x="352" y="13">grew_out_of: 2026-10-door-knock</text>
+
+      <rect class="box" x="16" y="56" width="234" height="134"/>
+      <text class="kind" x="28" y="77">Campaign</text>
+      <text class="path" x="28" y="94">campaigns/regional-col.md</text>
+      <line class="rule" x1="28" y1="104" x2="238" y2="104"/>
+      <text class="title" x="28" y="121">Regional cost of living 2027</text>
+      <text class="body" x="28" y="139">state: current · owner: person-a</text>
+      <text class="body" x="28" y="156">ends: 2027-03-31</text>
+      <text class="body" x="28" y="173">Optional grouping; ended not deleted</text>
+
+      <rect class="box" x="306" y="48" width="292" height="150"/>
+      <text class="kind" x="318" y="69">Experiment</text>
+      <text class="path" x="318" y="86">experiments/2026-12-radio-messengers/</text>
+      <line class="rule" x1="318" y1="96" x2="586" y2="96"/>
+      <text class="title" x="318" y="113">Local messengers in regional radio</text>
+      <text class="body" x="318" y="131">stage: running · owner: person-b</text>
+      <text class="body" x="318" y="148">campaign: regional-col · rhythm: weekly</text>
+      <text class="body" x="318" y="165">index.md + tasks.csv + results.csv</text>
+      <text class="body" x="318" y="182">+ links.csv + discussion.md</text>
+
+      <rect class="box" x="656" y="48" width="248" height="150"/>
+      <text class="kind" x="668" y="69">Learning (claim)</text>
+      <text class="path" x="668" y="86">learnings/local-voices-win.md</text>
+      <line class="rule" x1="668" y1="96" x2="892" y2="96"/>
+      <text class="title" x="668" y="113">Local voices beat external experts</text>
+      <text class="body" x="668" y="131">confidence: medium (set by person)</text>
+      <text class="body" x="668" y="148">evidence: 2026-10-door-knock (for)</text>
+      <text class="body" x="668" y="165">evidence: 2026-12-radio (interim)</text>
+      <text class="body" x="668" y="182">review due when evidence changes</text>
+
+      <path class="edge" d="M 306 112 L 252 112"/>
+      <text class="edge-lbl" x="257" y="104">campaign</text>
+
+      <path class="edge" d="M 598 92 L 654 92"/>
+      <text class="edge-lbl" x="606" y="84">cites[]</text>
+
+      <path class="edge" d="M 656 144 L 600 144"/>
+      <text class="edge-lbl" x="603" y="160">evidence</text>
+
+      <rect class="box-dash" x="16" y="250" width="256" height="190"/>
+      <text class="kind" x="28" y="272">Data file (held by default)</text>
+      <text class="path" x="28" y="289">experiments/.../data/wave-1.csv</text>
+      <line class="rule" x1="28" y1="299" x2="260" y2="299"/>
+      <text class="title" x="28" y="317">wave-1.csv (142,800 rows)</text>
+      <text class="body" x="28" y="336">Hidden from guests, AIs &amp; search</text>
+      <text class="body" x="28" y="353">until a member confirms in index.md:</text>
+      <text class="path" x="28" y="372">data: [{file, sha256,</text>
+      <text class="path" x="28" y="388">  respondent_level: true,</text>
+      <text class="path" x="28" y="404">  confirmed_by: person-b}]</text>
+      <text class="body" x="28" y="425">KB tabular files stay held (P2-05)</text>
+
+      <rect class="group" x="294" y="250" width="610" height="190"/>
+      <text class="kind" x="308" y="272">Controlled building blocks (four flat vocabularies)</text>
+
+      <rect class="box" x="308" y="284" width="284" height="68"/>
+      <text class="title" x="320" y="303">Strategy · Local messengers</text>
+      <text class="path" x="320" y="320">strategies/local-messengers.md</text>
+      <text class="body" x="320" y="338">state: current · flat list, no parent key</text>
+
+      <rect class="box" x="606" y="284" width="284" height="68"/>
+      <text class="title" x="618" y="303">Audience · Regional voters</text>
+      <text class="path" x="618" y="320">audiences/regional-voters.md</text>
+      <text class="body" x="618" y="338">state: current · flat list, no parent key</text>
+
+      <rect class="box" x="308" y="362" width="284" height="68"/>
+      <text class="title" x="320" y="381">Channel · Community radio</text>
+      <text class="path" x="320" y="398">channels/community-radio.md</text>
+      <text class="body" x="320" y="416">state: current · flat list, no parent key</text>
+
+      <rect class="box" x="606" y="362" width="284" height="68"/>
+      <text class="title" x="618" y="381">Metric · Persuasion lift (pp)</text>
+      <text class="path" x="618" y="398">metrics/persuasion-lift.md</text>
+      <text class="body" x="618" y="416">primary_metric + results.csv column</text>
+
+      <path class="edge" d="M 332 198 L 332 224 L 144 224 L 144 248"/>
+      <text class="edge-lbl" x="154" y="217">data[] (SHA-256 confirm gate)</text>
+
+      <path class="edge" d="M 462 198 L 462 248"/>
+      <text class="edge-lbl" x="470" y="220">strategies[], audiences[],</text>
+      <text class="edge-lbl" x="470" y="234">channels[], primary_metric</text>
+
+      <path class="edge" d="M 780 198 L 780 248"/>
+      <text class="edge-lbl" x="788" y="226">tagged with blocks</text>
+
+      <rect class="box-dash" x="16" y="484" width="888" height="124"/>
+      <text class="kind" x="28" y="506">Knowledge base (open folder tree, untyped headers)</text>
+      <text class="path" x="28" y="524">kb/guides/regional-framing-guide.md</text>
+      <line class="rule" x1="28" y1="534" x2="892" y2="534"/>
+      <text class="title" x="28" y="553">Regional framing guide</text>
+      <text class="body" x="28" y="572">Free nested folders · reads only title and links[] (e.g. Google Doc / Figma URLs); other YAML keys are ignored</text>
+      <text class="body" x="28" y="591">Connects to any page via wiki links: [[local-voices-win]], [[local-messengers]], [[2026-12-radio-messengers]]</text>
+
+      <path class="edge-dash" d="M 599 484 L 599 442"/>
+      <text class="edge-lbl" x="607" y="467">wiki links [[name]] (rewritten on rename or move)</text>
+    </svg>
+  </div>
+
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Example file</th>
+          <th>Example header / row</th>
+          <th>Role &amp; rules today</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Campaign</td>
+          <td class="mono">campaigns/regional-col.md</td>
+          <td><pre>title: Regional cost of living 2027
+owner: person-a
+state: current
+ends: 2027-03-31</pre></td>
+          <td>Optional parent on experiments. Cannot be deleted while referenced; ended instead.</td>
+        </tr>
+        <tr>
+          <td>Experiment</td>
+          <td class="mono">experiments/2026-12-radio-messengers/index.md</td>
+          <td><pre>title: Local messengers in regional radio
+stage: running
+owner: person-b
+campaign: regional-col
+grew_out_of: 2026-10-door-knock
+strategies: [local-messengers]
+audiences: [regional-voters]
+channels: [community-radio]
+primary_metric: persuasion-lift</pre></td>
+          <td>Strict stage gates (Idea &rarr; Planned &rarr; Running &rarr; Analysing &rarr; Concluded / Not pursued). Paired with <code>tasks.csv</code>, <code>results.csv</code>, <code>links.csv</code> and <code>discussion.md</code>.</td>
+        </tr>
+        <tr>
+          <td>Strategy</td>
+          <td class="mono">strategies/local-messengers.md</td>
+          <td><pre>title: Local messengers
+state: current</pre></td>
+          <td>Controlled building block (flat list). Required from Planned stage on experiments.</td>
+        </tr>
+        <tr>
+          <td>Audience</td>
+          <td class="mono">audiences/regional-voters.md</td>
+          <td><pre>title: Regional voters
+state: current</pre></td>
+          <td>Controlled building block (flat list). No parent/sub-segment grouping yet.</td>
+        </tr>
+        <tr>
+          <td>Channel</td>
+          <td class="mono">channels/community-radio.md</td>
+          <td><pre>title: Community radio
+state: current</pre></td>
+          <td>Controlled building block (flat list). Required from Planned stage on experiments.</td>
+        </tr>
+        <tr>
+          <td>Metric</td>
+          <td class="mono">metrics/persuasion-lift.md</td>
+          <td><pre>title: Persuasion lift (pp)
+state: current</pre></td>
+          <td>Controlled building block (flat list). Validated against <code>primary_metric</code> and <code>results.csv</code>.</td>
+        </tr>
+        <tr>
+          <td>Learning</td>
+          <td class="mono">learnings/local-voices-win.md</td>
+          <td><pre>title: Local voices beat external experts
+confidence: medium
+strategies: [local-messengers]
+audiences: [regional-voters]
+evidence:
+  - {experiment: 2026-10-door-knock, says: supports}</pre></td>
+          <td>A human-set claim linked to experiments as supporting or disagreeing evidence (final or interim).</td>
+        </tr>
+        <tr>
+          <td>Knowledge base</td>
+          <td class="mono">kb/guides/regional-framing-guide.md</td>
+          <td><pre>title: Regional framing guide
+links:
+  - {title: Script deck, address: https://...}</pre></td>
+          <td>Open folder tree with unchecked prose and <code>[[name]]</code> wiki links. Arbitrary taxonomy tags are not indexed yet.</td>
+        </tr>
+        <tr>
+          <td>Data file</td>
+          <td class="mono">experiments/2026-12-radio-messengers/data/wave-1.csv</td>
+          <td><pre>data:
+  - file: data/wave-1.csv
+    respondent_level: true
+    confirmed_by: person-b
+    on: 2026-12-18
+    sha256: 9f86d081...</pre></td>
+          <td>Held from guests, AIs and search until confirmed by a member. Any byte change invalidates the SHA-256 and re-holds the file.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>Where the current taxonomy pinches as data grows</h2>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Pressure point</th>
+          <th>What happens today</th>
+          <th>Taxonomic option to test</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Flat building blocks</td>
+          <td>40 regional audiences or 25 sub-tactics sit in one flat dropdown with no roll-up.</td>
+          <td>Add an optional <code>parent</code> key on blocks (2-level tree, e.g. <code>Regional voters &rarr; Hunter Valley renters</code>) so filters and the Map can roll up.</td>
+        </tr>
+        <tr>
+          <td>Missing cross-cutting facets</td>
+          <td>Topics, geography/electorate, and dataset kind have nowhere to live except folder names or overloaded strategies.</td>
+          <td>Promote 1 to 3 optional facets (<code>topics</code>, <code>geographies</code>, <code>dataset_kind</code>) without adding required fields at Planned stage.</td>
+        </tr>
+        <tr>
+          <td>Untyped datasets in <code>kb/</code></td>
+          <td>A 200 MB polling CSV dropped into <code>kb/</code> has no structured source, period, unit of analysis, or taxonomy tags.</td>
+          <td>Pair each dataset with a lightweight sidecar (<code>&lt;file&gt;.meta.yaml</code> or <code>datasets/*.md</code> catalogue page) indexed by FTS5 while raw rows stay on disk.</td>
+        </tr>
+        <tr>
+          <td>Controlled vs free-form drift</td>
+          <td>Members invent ad-hoc <code>kb/</code> folders or hesitate to create a full block page for a narrow tag.</td>
+          <td>Mark each dimension explicitly as controlled, controlled with member proposals, or free tags.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="workbench">
+  <div class="section-head">
+    <h2>Taxonomy workbench</h2>
+    <div class="row">
+      <span class="copy-msg" id="share-msg"></span>
+      <button type="button" class="primary small" id="btn-share-link">Copy shareable link with this draft</button>
+    </div>
+  </div>
+  <p>Edit dimensions and terms below, test them against a sample experiment or dataset, and export the draft schema. Edits save locally in this browser; use <strong>Copy shareable link with this draft</strong> to send your proposed taxonomy to a colleague.</p>
+
+  <div class="notice" id="hash-notice" hidden>
+    <span>Loaded a shared taxonomy draft from the link. Any edits you make will save locally in your browser.</span>
+    <button type="button" class="small" id="btn-dismiss-notice">Dismiss</button>
+  </div>
+
+  <div class="wb-grid">
+    <div class="panel">
+      <div class="row" style="justify-content: space-between;">
+        <h3>Dimensions</h3>
+        <button type="button" class="small" id="btn-add-dim">Add dimension</button>
+      </div>
+      <div class="dim-list" id="dim-list"></div>
+      <div class="row" style="padding-top: 6px; border-top: 1px solid var(--border-sub);">
+        <button type="button" class="small" id="btn-reset">Reset to baseline</button>
+      </div>
+    </div>
+
+    <div class="panel" id="dim-editor"></div>
+  </div>
+
+  <div class="panel">
+    <div class="row" style="justify-content: space-between;">
+      <h3>Test bench: classify a record</h3>
+      <div class="row">
+        <label for="sample-select">Sample record</label>
+        <select id="sample-select" style="width: auto;">
+          <option value="exp">Experiment: Local messengers in regional radio</option>
+          <option value="dataset">Large dataset: Q4 2026 Voter Panel CSV (180 MB)</option>
+          <option value="kb">Knowledge base page: Regional framing guide</option>
+        </select>
+      </div>
+    </div>
+    <div class="test-grid">
+      <div id="test-controls" style="display:flex; flex-direction:column; gap:10px; min-width:0;"></div>
+      <div style="display:flex; flex-direction:column; gap:8px; min-width:0;">
+        <label>Generated header / sidecar preview</label>
+        <pre class="code-box" id="test-preview"></pre>
+      </div>
+    </div>
+  </div>
+
+  <details open>
+    <summary>Export draft taxonomy (YAML, Markdown spec, or JSON)</summary>
+    <div class="row" style="justify-content: space-between;">
+      <div class="row">
+        <button type="button" class="small" data-fmt="yaml">taxonomy.yaml</button>
+        <button type="button" class="small" data-fmt="md">Markdown spec</button>
+        <button type="button" class="small" data-fmt="json">JSON</button>
+      </div>
+      <div class="row">
+        <span class="copy-msg" id="export-msg"></span>
+        <button type="button" class="primary small" id="btn-copy-export">Copy output</button>
+      </div>
+    </div>
+    <pre class="code-box" id="export-out"></pre>
+  </details>
+</section>
+
+</main>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'intraweb-taxonomy-workbench-v1';
+
+  const BASELINE = [
+    {
+      id: 'strategies',
+      name: 'Strategies',
+      key: 'strategies',
+      origin: 'current',
+      cardinality: 'multi',
+      control: 'controlled',
+      hierarchy: 'flat',
+      appliesTo: ['experiment', 'learning'],
+      requiredAt: 'planned',
+      notes: 'Persuasion approaches tested by experiments (content/strategies/*.md).',
+      terms: [
+        { id: 't1', name: 'Local messengers', parent: '', retired: false },
+        { id: 't2', name: 'Social proof', parent: '', retired: false },
+        { id: 't3', name: 'Loss vs gain framing', parent: '', retired: false },
+        { id: 't4', name: 'Peer-to-peer relay', parent: '', retired: false }
+      ]
+    },
+    {
+      id: 'audiences',
+      name: 'Audiences',
+      key: 'audiences',
+      origin: 'current',
+      cardinality: 'multi',
+      control: 'controlled',
+      hierarchy: '2-level',
+      appliesTo: ['experiment', 'learning', 'dataset'],
+      requiredAt: 'planned',
+      notes: 'Who an experiment or dataset covers. Optional parent enables segment roll-up.',
+      terms: [
+        { id: 'a1', name: 'Regional voters', parent: '', retired: false },
+        { id: 'a2', name: 'Hunter Valley renters', parent: 'Regional voters', retired: false },
+        { id: 'a3', name: 'Outer-suburban families', parent: '', retired: false },
+        { id: 'a4', name: 'Undecided swing voters', parent: '', retired: false }
+      ]
+    },
+    {
+      id: 'channels',
+      name: 'Channels',
+      key: 'channels',
+      origin: 'current',
+      cardinality: 'multi',
+      control: 'controlled',
+      hierarchy: '2-level',
+      appliesTo: ['experiment', 'learning'],
+      requiredAt: 'planned',
+      notes: 'Where persuasion is delivered (content/channels/*.md).',
+      terms: [
+        { id: 'c1', name: 'Community radio', parent: '', retired: false },
+        { id: 'c2', name: 'Door-knocking', parent: '', retired: false },
+        { id: 'c3', name: 'SMS & messaging', parent: '', retired: false },
+        { id: 'c4', name: 'Meta / Facebook', parent: '', retired: false }
+      ]
+    },
+    {
+      id: 'metrics',
+      name: 'Metrics',
+      key: 'primary_metric',
+      origin: 'current',
+      cardinality: 'single',
+      control: 'controlled',
+      hierarchy: 'flat',
+      appliesTo: ['experiment', 'learning'],
+      requiredAt: 'planned',
+      notes: 'Primary outcome measured in results.csv (content/metrics/*.md).',
+      terms: [
+        { id: 'm1', name: 'Persuasion lift (pp)', parent: '', retired: false },
+        { id: 'm2', name: 'Volunteer sign-up rate', parent: '', retired: false },
+        { id: 'm3', name: 'Message recall', parent: '', retired: false }
+      ]
+    },
+    {
+      id: 'topics',
+      name: 'Topics & issues',
+      key: 'topics',
+      origin: 'proposed',
+      cardinality: 'multi',
+      control: 'suggest',
+      hierarchy: '2-level',
+      appliesTo: ['experiment', 'learning', 'kb', 'dataset'],
+      requiredAt: 'optional',
+      notes: 'Policy or issue domain across experiments, KB guides, and survey datasets.',
+      terms: [
+        { id: 'tp1', name: 'Cost of living', parent: '', retired: false },
+        { id: 'tp2', name: 'Housing affordability', parent: 'Cost of living', retired: false },
+        { id: 'tp3', name: 'Energy transition', parent: '', retired: false },
+        { id: 'tp4', name: 'Local services', parent: '', retired: false }
+      ]
+    },
+    {
+      id: 'geographies',
+      name: 'Geographies',
+      key: 'geographies',
+      origin: 'proposed',
+      cardinality: 'multi',
+      control: 'controlled',
+      hierarchy: '2-level',
+      appliesTo: ['experiment', 'dataset', 'kb'],
+      requiredAt: 'optional',
+      notes: 'State, region, or electorate scope for targeting and polling datasets.',
+      terms: [
+        { id: 'g1', name: 'NSW', parent: '', retired: false },
+        { id: 'g2', name: 'Hunter', parent: 'NSW', retired: false },
+        { id: 'g3', name: 'Victoria', parent: '', retired: false },
+        { id: 'g4', name: 'National', parent: '', retired: false }
+      ]
+    },
+    {
+      id: 'dataset_kinds',
+      name: 'Dataset kinds',
+      key: 'dataset_kind',
+      origin: 'proposed',
+      cardinality: 'single',
+      control: 'controlled',
+      hierarchy: 'flat',
+      appliesTo: ['dataset'],
+      requiredAt: 'optional',
+      notes: 'Separates respondent-level survey microdata from aggregate tables and ad exports.',
+      terms: [
+        { id: 'd1', name: 'Survey microdata (anonymised)', parent: '', retired: false },
+        { id: 'd2', name: 'Polling cross-tabs', parent: '', retired: false },
+        { id: 'd3', name: 'Platform ad performance export', parent: '', retired: false },
+        { id: 'd4', name: 'Electorate demographic reference', parent: '', retired: false }
+      ]
+    }
+  ];
+
+  const SAMPLES = {
+    exp: {
+      type: 'experiment',
+      file: 'experiments/2026-12-radio-messengers/index.md',
+      base: { title: 'Local messengers in regional radio', stage: 'running', campaign: 'regional-col', owner: 'person-b' },
+      picks: {
+        strategies: ['Local messengers'],
+        audiences: ['Regional voters', 'Hunter Valley renters'],
+        channels: ['Community radio'],
+        metrics: ['Persuasion lift (pp)'],
+        topics: ['Cost of living'],
+        geographies: ['Hunter']
+      }
+    },
+    dataset: {
+      type: 'dataset',
+      file: 'kb/datasets/2026-q4-regional-voter-panel.csv.meta.yaml',
+      base: {
+        file: 'kb/datasets/2026-q4-regional-voter-panel.csv',
+        title: 'Q4 2026 Regional Voter Panel (Wave 3)',
+        source: 'External polling partner (CSV export)',
+        collection_period: '2026-10-01 to 2026-11-15',
+        rows: 142800,
+        columns: 48,
+        respondent_level: true,
+        confirmed: false
+      },
+      picks: {
+        audiences: ['Regional voters', 'Undecided swing voters'],
+        topics: ['Cost of living', 'Energy transition'],
+        geographies: ['NSW', 'Hunter'],
+        dataset_kinds: ['Survey microdata (anonymised)']
+      }
+    },
+    kb: {
+      type: 'kb',
+      file: 'kb/guides/regional-framing-guide.md',
+      base: { title: 'Regional framing guide' },
+      picks: { topics: ['Cost of living', 'Housing affordability'], geographies: ['NSW'] }
+    }
+  };
+
+  function clone(v) { return JSON.parse(JSON.stringify(v)); }
+
+  function encodeState(obj) {
+    const bytes = new TextEncoder().encode(JSON.stringify(obj));
+    let bin = '';
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodeState(str) {
+    const pad = str.length % 4 === 0 ? '' : '='.repeat(4 - (str.length % 4));
+    const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/') + pad);
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  function loadFromHash() {
+    const hash = location.hash || '';
+    const m = /^#draft=([A-Za-z0-9_-]+)$/.exec(hash);
+    if (!m) return null;
+    try {
+      const parsed = decodeState(m[1]);
+      if (parsed && Array.isArray(parsed.dims) && parsed.dims.length > 0) {
+        return {
+          dims: parsed.dims,
+          selectedId: parsed.selectedId || parsed.dims[0].id,
+          sampleKey: parsed.sampleKey || 'exp',
+          picks: parsed.picks || clone(SAMPLES),
+          exportFmt: parsed.exportFmt || 'yaml'
+        };
+      }
+    } catch {}
+    return null;
+  }
+
+  let loadedFromHash = false;
+  let state = loadFromHash();
+  if (state) {
+    loadedFromHash = true;
+  } else {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      state = saved ? JSON.parse(saved) : null;
+    } catch { state = null; }
+  }
+  if (!state || !Array.isArray(state.dims) || state.dims.length === 0) {
+    state = { dims: clone(BASELINE), selectedId: BASELINE[0].id, sampleKey: 'exp', picks: clone(SAMPLES), exportFmt: 'yaml' };
+  }
+  if (loadedFromHash) {
+    const notice = document.getElementById('hash-notice');
+    if (notice) notice.hidden = false;
+  }
+
+  function persist() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
+  const slugify = (s) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'untitled';
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  function renderDimList() {
+    const el = document.getElementById('dim-list');
+    el.innerHTML = state.dims.map((d) => {
+      const active = d.id === state.selectedId ? 'active' : '';
+      const activeTerms = d.terms.filter((t) => !t.retired).length;
+      const badge = d.origin === 'proposed' ? '<span class="status-tag">Proposed</span>' : '';
+      return `<button type="button" class="dim-btn ${active}" data-dim="${esc(d.id)}">
+        <span>${esc(d.name)} ${badge}</span>
+        <span class="dim-count">${activeTerms}</span>
+      </button>`;
+    }).join('');
+    el.querySelectorAll('.dim-btn').forEach((btn) => {
+      btn.addEventListener('click', () => { state.selectedId = btn.dataset.dim; persist(); renderAll(); });
+    });
+  }
+
+  function renderDimEditor() {
+    const el = document.getElementById('dim-editor');
+    const dim = state.dims.find((d) => d.id === state.selectedId) || state.dims[0];
+    if (!dim) return;
+    state.selectedId = dim.id;
+
+    const topTerms = dim.terms.filter((t) => !t.parent && !t.retired);
+    const orderedTerms = [];
+    for (const t of dim.terms) {
+      if (!t.parent) {
+        orderedTerms.push(t);
+        for (const c of dim.terms) if (c.parent === t.name) orderedTerms.push(c);
+      }
+    }
+    for (const t of dim.terms) if (!orderedTerms.includes(t)) orderedTerms.push(t);
+
+    const appliesOpts = [['experiment', 'Experiments'], ['learning', 'Learnings'], ['kb', 'KB pages'], ['dataset', 'Datasets']];
+
+    el.innerHTML = `
+      <div class="row" style="justify-content:space-between;">
+        <h3>${esc(dim.name)} <span class="term-meta">(${esc(dim.key)})</span></h3>
+        ${dim.origin === 'proposed' ? `<button type="button" class="small danger" id="btn-del-dim">Remove dimension</button>` : `<span class="term-meta">Built into workspace today</span>`}
+      </div>
+      <div class="row">
+        <div class="field"><label for="ed-name">Display name</label><input type="text" id="ed-name" value="${esc(dim.name)}"></div>
+        <div class="field"><label for="ed-key">Header key</label><input type="text" id="ed-key" value="${esc(dim.key)}"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="ed-card">Selection</label>
+          <select id="ed-card">
+            <option value="multi" ${dim.cardinality === 'multi' ? 'selected' : ''}>Multiple values</option>
+            <option value="single" ${dim.cardinality === 'single' ? 'selected' : ''}>Single value</option>
+          </select>
+        </div>
+        <div class="field"><label for="ed-ctrl">Vocabulary control</label>
+          <select id="ed-ctrl">
+            <option value="controlled" ${dim.control === 'controlled' ? 'selected' : ''}>Controlled (curated list)</option>
+            <option value="suggest" ${dim.control === 'suggest' ? 'selected' : ''}>Controlled + member proposals</option>
+            <option value="free" ${dim.control === 'free' ? 'selected' : ''}>Free tags</option>
+          </select>
+        </div>
+        <div class="field"><label for="ed-hier">Structure</label>
+          <select id="ed-hier">
+            <option value="flat" ${dim.hierarchy === 'flat' ? 'selected' : ''}>Flat list</option>
+            <option value="2-level" ${dim.hierarchy === '2-level' ? 'selected' : ''}>2-level hierarchy</option>
+          </select>
+        </div>
+        <div class="field"><label for="ed-req">Required</label>
+          <select id="ed-req">
+            <option value="optional" ${dim.requiredAt === 'optional' ? 'selected' : ''}>Optional</option>
+            <option value="planned" ${dim.requiredAt === 'planned' ? 'selected' : ''}>From Planned stage</option>
+            <option value="always" ${dim.requiredAt === 'always' ? 'selected' : ''}>Always</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Applies to</label>
+        <div class="check-row">
+          ${appliesOpts.map(([val, lbl]) => `<label><input type="checkbox" class="ed-applies" value="${val}" ${dim.appliesTo.includes(val) ? 'checked' : ''}> ${lbl}</label>`).join('')}
+        </div>
+      </div>
+      <div class="field"><label for="ed-notes">Rule / scope note</label><input type="text" id="ed-notes" value="${esc(dim.notes || '')}"></div>
+      <div style="border-top: 1px solid var(--border-sub); padding-top: 10px; display:flex; flex-direction:column; gap:8px;">
+        <label>Terms (${dim.terms.length})</label>
+        <div class="row">
+          <input type="text" id="new-term-name" placeholder="Add a term (e.g. Regional radio)" style="flex: 2 1 180px;">
+          ${dim.hierarchy === '2-level' ? `<select id="new-term-parent" style="flex: 1 1 140px;"><option value="">Top-level term</option>${topTerms.map((t) => `<option value="${esc(t.name)}">Under ${esc(t.name)}</option>`).join('')}</select>` : ''}
+          <button type="button" class="primary" id="btn-add-term">Add</button>
+        </div>
+        <div class="terms-list">
+          ${orderedTerms.map((t) => `
+            <div class="term-item ${t.parent ? 'child' : ''} ${t.retired ? 'retired' : ''}">
+              <div><strong>${esc(t.name)}</strong>${t.parent ? `<span class="term-meta"> &larr; ${esc(t.parent)}</span>` : ''}<span class="term-meta"> [${esc(slugify(t.name))}]</span></div>
+              <div class="row">
+                <button type="button" class="small" data-retire="${esc(t.id)}">${t.retired ? 'Restore' : 'Retire'}</button>
+                <button type="button" class="small danger" data-remove="${esc(t.id)}">Remove</button>
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>`;
+
+    el.querySelector('#ed-name').addEventListener('input', (e) => { dim.name = e.target.value; persist(); renderDimList(); renderTestBench(); renderExport(); });
+    el.querySelector('#ed-key').addEventListener('input', (e) => { dim.key = e.target.value; persist(); renderTestBench(); renderExport(); });
+    el.querySelector('#ed-card').addEventListener('change', (e) => { dim.cardinality = e.target.value; persist(); renderTestBench(); renderExport(); });
+    el.querySelector('#ed-ctrl').addEventListener('change', (e) => { dim.control = e.target.value; persist(); renderExport(); });
+    el.querySelector('#ed-hier').addEventListener('change', (e) => { dim.hierarchy = e.target.value; persist(); renderDimEditor(); renderExport(); });
+    el.querySelector('#ed-req').addEventListener('change', (e) => { dim.requiredAt = e.target.value; persist(); renderExport(); });
+    el.querySelector('#ed-notes').addEventListener('input', (e) => { dim.notes = e.target.value; persist(); renderExport(); });
+    el.querySelectorAll('.ed-applies').forEach((cb) => {
+      cb.addEventListener('change', () => { dim.appliesTo = [...el.querySelectorAll('.ed-applies:checked')].map((c) => c.value); persist(); renderTestBench(); renderExport(); });
+    });
+
+    const delDim = el.querySelector('#btn-del-dim');
+    if (delDim) delDim.addEventListener('click', () => { state.dims = state.dims.filter((d) => d.id !== dim.id); state.selectedId = state.dims[0]?.id || ''; persist(); renderAll(); });
+
+    const addTerm = () => {
+      const inp = el.querySelector('#new-term-name');
+      const par = el.querySelector('#new-term-parent');
+      const name = inp.value.trim();
+      if (!name) return;
+      dim.terms.push({ id: 't' + Date.now() + Math.random().toString(16).slice(2, 5), name, parent: par ? par.value : '', retired: false });
+      persist();
+      renderAll();
+    };
+    el.querySelector('#btn-add-term').addEventListener('click', addTerm);
+    el.querySelector('#new-term-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addTerm(); } });
+    el.querySelectorAll('[data-retire]').forEach((btn) => btn.addEventListener('click', () => { const t = dim.terms.find((x) => x.id === btn.dataset.retire); if (t) { t.retired = !t.retired; persist(); renderAll(); } }));
+    el.querySelectorAll('[data-remove]').forEach((btn) => btn.addEventListener('click', () => {
+      const t = dim.terms.find((x) => x.id === btn.dataset.remove);
+      if (t) { dim.terms = dim.terms.filter((x) => x.id !== t.id); for (const x of dim.terms) if (x.parent === t.name) x.parent = ''; persist(); renderAll(); }
+    }));
+  }
+
+  function renderTestBench() {
+    const sel = document.getElementById('sample-select');
+    sel.value = state.sampleKey;
+    const sample = state.picks[state.sampleKey];
+    const applicable = state.dims.filter((d) => d.appliesTo.includes(sample.type));
+    const controls = document.getElementById('test-controls');
+
+    controls.innerHTML = applicable.map((d) => {
+      const activeTerms = d.terms.filter((t) => !t.retired);
+      const chosen = sample.picks[d.id] || [];
+      return `<div>
+        <label style="display:block; margin-bottom:5px;">${esc(d.name)} <span class="term-meta">(${d.cardinality === 'single' ? 'pick one' : 'pick any'})</span></label>
+        <div class="chip-group">
+          ${activeTerms.map((t) => `<button type="button" class="chip ${chosen.includes(t.name) ? 'on' : ''}" data-tdim="${esc(d.id)}" data-tval="${esc(t.name)}">${esc(t.name)}</button>`).join('')}
+        </div>
+      </div>`;
+    }).join('') || '<p class="meta">No dimensions currently apply to this record type.</p>';
+
+    controls.querySelectorAll('.chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const dId = btn.dataset.tdim;
+        const val = btn.dataset.tval;
+        const dim = state.dims.find((d) => d.id === dId);
+        const cur = sample.picks[dId] || [];
+        sample.picks[dId] = dim && dim.cardinality === 'single' ? (cur.includes(val) ? [] : [val]) : (cur.includes(val) ? cur.filter((x) => x !== val) : [...cur, val]);
+        persist();
+        renderTestBench();
+      });
+    });
+
+    const lines = [`# ${sample.file}`, '---'];
+    for (const [k, v] of Object.entries(sample.base)) lines.push(`${k}: ${typeof v === 'string' && /[:#]/.test(v) ? `"${v}"` : v}`);
+    for (const d of applicable) {
+      const vals = (sample.picks[d.id] || []).map(slugify);
+      lines.push(d.cardinality === 'single' ? `${d.key}: ${vals[0] || ''}` : `${d.key}: [${vals.join(', ')}]`);
+    }
+    lines.push('---');
+    document.getElementById('test-preview').textContent = lines.join('\n');
+  }
+
+  function buildExport(fmt) {
+    const today = new Date().toISOString().slice(0, 10);
+    if (fmt === 'json') return JSON.stringify({ version: 1, updated: today, dimensions: state.dims }, null, 2);
+    if (fmt === 'md') {
+      const out = ['# Proposed workspace taxonomy', '', '| Dimension | Header key | Cardinality | Control | Structure | Applies to | Required |', '| --- | --- | --- | --- | --- | --- | --- |'];
+      for (const d of state.dims) out.push(`| ${d.name} | \`${d.key}\` | ${d.cardinality} | ${d.control} | ${d.hierarchy} | ${d.appliesTo.join(', ')} | ${d.requiredAt} |`);
+      out.push('');
+      for (const d of state.dims) {
+        out.push(`## ${d.name} (\`${d.key}\`)`);
+        if (d.notes) out.push('', d.notes);
+        out.push('');
+        for (const t of d.terms) out.push(`${t.parent ? '  - ' : '- '}${t.name} (\`${slugify(t.name)}\`)${t.retired ? ' (retired)' : ''}`);
+        out.push('');
+      }
+      return out.join('\n');
+    }
+    const y = ['version: 1', `updated: ${today}`, 'dimensions:'];
+    for (const d of state.dims) {
+      y.push(`  - id: ${d.id}`, `    name: "${d.name.replace(/"/g, '\\"')}"`, `    key: ${d.key}`, `    origin: ${d.origin}`, `    cardinality: ${d.cardinality}`, `    control: ${d.control}`, `    hierarchy: ${d.hierarchy}`, `    required_at: ${d.requiredAt}`, `    applies_to: [${d.appliesTo.join(', ')}]`, `    terms:`);
+      for (const t of d.terms) y.push(`      - { slug: ${slugify(t.name)}, title: "${t.name.replace(/"/g, '\\"')}"${t.parent ? `, parent: ${slugify(t.parent)}` : ''}${t.retired ? ', state: retired' : ''} }`);
+    }
+    return y.join('\n');
+  }
+
+  function renderExport() {
+    document.getElementById('export-out').textContent = buildExport(state.exportFmt);
+    document.querySelectorAll('[data-fmt]').forEach((b) => b.classList.toggle('primary', b.dataset.fmt === state.exportFmt));
+  }
+
+  function renderAll() { renderDimList(); renderDimEditor(); renderTestBench(); renderExport(); }
+
+  document.getElementById('btn-add-dim').addEventListener('click', () => {
+    const n = state.dims.length + 1;
+    const id = 'dim_' + Date.now().toString(36);
+    state.dims.push({ id, name: `New dimension ${n}`, key: `dimension_${n}`, origin: 'proposed', cardinality: 'multi', control: 'suggest', hierarchy: 'flat', appliesTo: ['experiment', 'dataset'], requiredAt: 'optional', notes: '', terms: [{ id: 'nt1', name: 'Example term', parent: '', retired: false }] });
+    state.selectedId = id;
+    persist();
+    renderAll();
+  });
+
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    state = { dims: clone(BASELINE), selectedId: BASELINE[0].id, sampleKey: 'exp', picks: clone(SAMPLES), exportFmt: state.exportFmt };
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    document.getElementById('hash-notice').hidden = true;
+    persist();
+    renderAll();
+  });
+
+  document.getElementById('btn-dismiss-notice').addEventListener('click', () => {
+    document.getElementById('hash-notice').hidden = true;
+  });
+
+  document.getElementById('sample-select').addEventListener('change', (e) => { state.sampleKey = e.target.value; persist(); renderTestBench(); });
+  document.querySelectorAll('[data-fmt]').forEach((b) => b.addEventListener('click', () => { state.exportFmt = b.dataset.fmt; persist(); renderExport(); }));
+
+  document.getElementById('btn-copy-export').addEventListener('click', async () => {
+    const msg = document.getElementById('export-msg');
+    try { await navigator.clipboard.writeText(buildExport(state.exportFmt)); msg.textContent = 'Copied'; }
+    catch { msg.textContent = 'Select text below to copy'; }
+    setTimeout(() => { msg.textContent = ''; }, 2200);
+  });
+
+  document.getElementById('btn-share-link').addEventListener('click', async () => {
+    const msg = document.getElementById('share-msg');
+    const encoded = encodeState({ dims: state.dims, selectedId: state.selectedId, sampleKey: state.sampleKey, picks: state.picks, exportFmt: state.exportFmt });
+    const url = `${location.origin}${location.pathname}#draft=${encoded}`;
+    history.replaceState(null, '', `#draft=${encoded}`);
+    try { await navigator.clipboard.writeText(url); msg.textContent = 'Shareable link copied'; }
+    catch { msg.textContent = 'Link updated in address bar'; }
+    setTimeout(() => { msg.textContent = ''; }, 3000);
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
