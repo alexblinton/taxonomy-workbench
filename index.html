@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Knowledge bank taxonomy and workbench</title>
+<title>Knowledge bank taxonomy</title>
 <style>
   :root {
     --bg: #ffffff;
@@ -16,6 +16,11 @@
     --warn: #b45309;
     --danger: #b91c1c;
     --ok: #15803d;
+    --dot: rgba(23, 23, 23, 0.14);
+    --sticky-bg: #fef3c7;
+    --sticky-border: #d97706;
+    --sticky-fg: #171717;
+    --sel-ring: #2563eb;
     --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
@@ -31,12 +36,17 @@
       --warn: #f59e0b;
       --danger: #f87171;
       --ok: #4ade80;
+      --dot: rgba(236, 234, 228, 0.14);
+      --sticky-bg: #3b2f13;
+      --sticky-border: #d97706;
+      --sticky-fg: #fef3c7;
+      --sel-ring: #60a5fa;
     }
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    padding: 24px 16px 48px;
+    padding: 24px 16px 56px;
     font-family: var(--font-sans);
     font-size: 15px;
     line-height: 1.55;
@@ -44,6 +54,7 @@
     background: var(--bg);
     font-variant-numeric: tabular-nums;
   }
+  body.wb-fullscreen { overflow: hidden; }
   main {
     max-width: 980px;
     margin: 0 auto;
@@ -214,12 +225,13 @@
     cursor: pointer;
   }
   button:hover, .btn-link:hover { background: var(--bg-hover); }
-  button.primary {
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary, button.active-tool {
     background: var(--fg);
     color: var(--bg);
     border-color: transparent;
   }
-  button.primary:hover { opacity: 0.9; background: var(--fg); }
+  button.primary:hover, button.active-tool:hover { opacity: 0.9; background: var(--fg); }
   button.danger { color: var(--danger); }
   button.small, .btn-link.small { padding: 4px 9px; font-size: 12px; }
   .check-row { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; }
@@ -309,35 +321,143 @@
     gap: 8px;
   }
   .notice[hidden] { display: none; }
+
+  /* Whiteboard */
+  .board-shell {
+    border: 1px solid var(--border-sub);
+    border-radius: 8px;
+    background: var(--bg-sub);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .board-shell.fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    border-radius: 0;
+    border: 0;
+    background: var(--bg);
+  }
+  .board-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border-sub);
+    background: var(--bg-sub);
+  }
+  .tool-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+  }
+  .divider {
+    width: 1px;
+    height: 22px;
+    background: var(--border-sub);
+    margin: 0 3px;
+  }
+  .swatch {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    flex: none;
+  }
+  .swatch.on {
+    box-shadow: 0 0 0 2px var(--bg-sub), 0 0 0 4px var(--fg);
+  }
+  .board-stage {
+    position: relative;
+    width: 100%;
+    height: 540px;
+    background-color: var(--bg);
+    background-image: radial-gradient(var(--dot) 1.25px, transparent 1.25px);
+    background-size: 24px 24px;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .board-shell.fullscreen .board-stage {
+    flex: 1 1 auto;
+    height: auto;
+  }
+  .board-stage[data-tool="draw"],
+  .board-stage[data-tool="arrow"],
+  .board-stage[data-tool="box"],
+  .board-stage[data-tool="sticky"] { cursor: crosshair; }
+  .board-stage[data-tool="text"] { cursor: text; }
+  .board-stage[data-tool="erase"] { cursor: not-allowed; }
+  .board-stage[data-tool="select"] { cursor: default; }
+  .board-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .board-editor {
+    position: absolute;
+    z-index: 20;
+    margin: 0;
+    padding: 8px 10px;
+    border: 2px solid var(--sel-ring);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.35;
+    resize: none;
+    outline: none;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  }
+  .board-editor[hidden] { display: none; }
+  .board-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 16px;
+    padding: 7px 12px;
+    border-top: 1px solid var(--border-sub);
+    font-size: 12px;
+    color: var(--fg-muted);
+    background: var(--bg-sub);
+  }
 </style>
 </head>
 <body>
 <main>
 
 <header>
-  <h1>Knowledge bank taxonomy and workbench</h1>
-  <p class="meta">18 December 2026 · Current workspace model with one worked example per record type, plus an interactive drafting workbench</p>
-  <p>Every record in the workspace is a plain markdown or CSV file under <code>content/</code>. Today it organises work around six record layers, four flat controlled vocabularies, and one open folder tree (<code>kb/</code>). Review the worked example first, then use the workbench below to test changes and share a link with your draft.</p>
+  <h1>Knowledge bank taxonomy</h1>
+  <p>Every record in the workspace is a plain markdown or CSV file under <code>content/</code>. It organises work around six record layers, four flat controlled vocabularies, and one open folder tree (<code>kb/</code>).</p>
   <dl class="facts">
     <div><dt>Record layers</dt><dd>6</dd></div>
     <div><dt>Controlled vocabularies</dt><dd>4 (flat)</dd></div>
     <div><dt>Typed links</dt><dd>11</dd></div>
     <div><dt>Open folder tree</dt><dd>kb/</dd></div>
-    <div><dt>Dataset metadata</dt><dd>Untyped today</dd></div>
+    <div><dt>Dataset metadata</dt><dd>Untyped</dd></div>
   </dl>
 </header>
 
 <section id="current-model">
   <div class="section-head">
-    <h2>How the knowledge bank works today (worked example)</h2>
+    <h2>How the knowledge bank works</h2>
     <div class="row">
+      <button type="button" class="small" id="btn-send-to-board">Open on whiteboard</button>
       <a class="btn-link small" href="current-model.svg" target="_blank" rel="noopener">Open standalone SVG</a>
       <a class="btn-link small" href="current-model.svg" download="knowledge-bank-current-model.svg">Download SVG</a>
     </div>
   </div>
   <p>This static diagram traces one connected example across every record type and all four building blocks. Identity is the file or folder name, so renaming in the app rewrites every reference in one atomic change.</p>
   <div class="diagram-wrap">
-    <svg viewBox="0 0 920 624" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Static worked example of the current knowledge bank taxonomy">
+    <svg viewBox="0 0 920 624" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Worked example of the knowledge bank taxonomy">
       <defs>
         <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--fg-muted)"/>
@@ -463,7 +583,7 @@
           <th>Type</th>
           <th>Example file</th>
           <th>Example header / row</th>
-          <th>Role &amp; rules today</th>
+          <th>Role &amp; rules</th>
         </tr>
       </thead>
       <tbody>
@@ -553,14 +673,14 @@ links:
   </div>
 </section>
 
-<section>
-  <h2>Where the current taxonomy pinches as data grows</h2>
+<section id="problems">
+  <h2>Problems</h2>
   <div class="scroll">
     <table>
       <thead>
         <tr>
           <th>Pressure point</th>
-          <th>What happens today</th>
+          <th>What happens</th>
           <th>Taxonomic option to test</th>
         </tr>
       </thead>
@@ -592,16 +712,16 @@ links:
 
 <section id="workbench">
   <div class="section-head">
-    <h2>Taxonomy workbench</h2>
+    <h2>Workbench</h2>
     <div class="row">
       <span class="copy-msg" id="share-msg"></span>
       <button type="button" class="primary small" id="btn-share-link">Copy shareable link with this draft</button>
     </div>
   </div>
-  <p>Edit dimensions and terms below, test them against a sample experiment or dataset, and export the draft schema. Edits save locally in this browser; use <strong>Copy shareable link with this draft</strong> to send your proposed taxonomy to a colleague.</p>
+  <p>Edits save locally in this browser.</p>
 
   <div class="notice" id="hash-notice" hidden>
-    <span>Loaded a shared taxonomy draft from the link. Any edits you make will save locally in your browser.</span>
+    <span>Loaded a shared draft from the link. Any edits you make will save locally in your browser.</span>
     <button type="button" class="small" id="btn-dismiss-notice">Dismiss</button>
   </div>
 
@@ -658,11 +778,75 @@ links:
   </details>
 </section>
 
+<section id="whiteboard">
+  <div class="section-head">
+    <h2>Whiteboard</h2>
+    <span class="meta">Draw, drop boxes and sticky notes, connect with arrows, or type anywhere. Saves locally and travels with shareable links.</span>
+  </div>
+
+  <div class="board-shell" id="board-shell">
+    <div class="board-bar">
+      <div class="tool-group" role="toolbar" aria-label="Whiteboard tools">
+        <button type="button" class="small active-tool" data-tool="select" title="Select and move (V)">Select</button>
+        <button type="button" class="small" data-tool="draw" title="Freehand draw (P)">Draw</button>
+        <button type="button" class="small" data-tool="arrow" title="Draw arrow (A)">Arrow</button>
+        <button type="button" class="small" data-tool="box" title="Add labelled box (B)">Box</button>
+        <button type="button" class="small" data-tool="sticky" title="Add sticky note (N)">Note</button>
+        <button type="button" class="small" data-tool="text" title="Add text (T)">Text</button>
+        <button type="button" class="small" data-tool="erase" title="Click items to erase (E)">Erase</button>
+        <span class="divider" aria-hidden="true"></span>
+        <button type="button" class="swatch on" data-color="ink" style="background: var(--fg);" aria-label="Ink colour" title="Ink"></button>
+        <button type="button" class="swatch" data-color="#2563eb" style="background: #2563eb;" aria-label="Blue" title="Blue"></button>
+        <button type="button" class="swatch" data-color="#d97706" style="background: #d97706;" aria-label="Amber" title="Amber"></button>
+        <button type="button" class="swatch" data-color="#15803d" style="background: #15803d;" aria-label="Green" title="Green"></button>
+        <button type="button" class="swatch" data-color="#dc2626" style="background: #dc2626;" aria-label="Red" title="Red"></button>
+        <span class="divider" aria-hidden="true"></span>
+        <select id="wb-width" aria-label="Stroke width" style="width:auto; padding:3px 6px; font-size:12px;">
+          <option value="2">Thin</option>
+          <option value="3.5" selected>Medium</option>
+          <option value="6">Thick</option>
+        </select>
+      </div>
+      <div class="tool-group">
+        <button type="button" class="small" id="wb-seed">Load current model</button>
+        <button type="button" class="small" id="wb-undo" disabled>Undo</button>
+        <button type="button" class="small" id="wb-redo" disabled>Redo</button>
+        <button type="button" class="small" id="wb-export-png">Export PNG</button>
+        <button type="button" class="small danger" id="wb-clear">Clear</button>
+        <button type="button" class="small primary" id="wb-fullscreen">Full screen</button>
+      </div>
+    </div>
+
+    <div class="board-stage" id="board-stage" data-tool="select">
+      <svg class="board-svg" id="board-svg" viewBox="0 0 1100 620" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="application" aria-label="Interactive meeting whiteboard">
+        <defs>
+          <marker id="wb-arr-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--fg)"/></marker>
+          <marker id="wb-arr-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/></marker>
+          <marker id="wb-arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/></marker>
+          <marker id="wb-arr-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/></marker>
+          <marker id="wb-arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/></marker>
+        </defs>
+        <g id="wb-layer-arrows"></g>
+        <g id="wb-layer-items"></g>
+        <g id="wb-layer-strokes"></g>
+        <g id="wb-layer-preview"></g>
+      </svg>
+      <textarea class="board-editor" id="board-editor" hidden rows="3" placeholder="Type text..."></textarea>
+    </div>
+
+    <div class="board-foot">
+      <span id="wb-hint">Select: drag to move, double-click any box, note or text to edit, Delete to remove.</span>
+      <span id="wb-count">0 items</span>
+    </div>
+  </div>
+</section>
+
 </main>
 
 <script>
 (() => {
   const STORAGE_KEY = 'intraweb-taxonomy-workbench-v1';
+  const BOARD_STORAGE_KEY = 'intraweb-taxonomy-whiteboard-v1';
 
   const BASELINE = [
     {
@@ -835,6 +1019,7 @@ links:
   };
 
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
+  const uid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   function encodeState(obj) {
     const bytes = new TextEncoder().encode(JSON.stringify(obj));
@@ -858,21 +1043,26 @@ links:
       const parsed = decodeState(m[1]);
       if (parsed && Array.isArray(parsed.dims) && parsed.dims.length > 0) {
         return {
-          dims: parsed.dims,
-          selectedId: parsed.selectedId || parsed.dims[0].id,
-          sampleKey: parsed.sampleKey || 'exp',
-          picks: parsed.picks || clone(SAMPLES),
-          exportFmt: parsed.exportFmt || 'yaml'
+          workbench: {
+            dims: parsed.dims,
+            selectedId: parsed.selectedId || parsed.dims[0].id,
+            sampleKey: parsed.sampleKey || 'exp',
+            picks: parsed.picks || clone(SAMPLES),
+            exportFmt: parsed.exportFmt || 'yaml'
+          },
+          board: Array.isArray(parsed.board) ? parsed.board : null
         };
       }
     } catch {}
     return null;
   }
 
-  let loadedFromHash = false;
-  let state = loadFromHash();
-  if (state) {
-    loadedFromHash = true;
+  const hashPayload = loadFromHash();
+  let state;
+  if (hashPayload) {
+    state = hashPayload.workbench;
+    const notice = document.getElementById('hash-notice');
+    if (notice) notice.hidden = false;
   } else {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -881,10 +1071,6 @@ links:
   }
   if (!state || !Array.isArray(state.dims) || state.dims.length === 0) {
     state = { dims: clone(BASELINE), selectedId: BASELINE[0].id, sampleKey: 'exp', picks: clone(SAMPLES), exportFmt: 'yaml' };
-  }
-  if (loadedFromHash) {
-    const notice = document.getElementById('hash-notice');
-    if (notice) notice.hidden = false;
   }
 
   function persist() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
@@ -928,7 +1114,7 @@ links:
     el.innerHTML = `
       <div class="row" style="justify-content:space-between;">
         <h3>${esc(dim.name)} <span class="term-meta">(${esc(dim.key)})</span></h3>
-        ${dim.origin === 'proposed' ? `<button type="button" class="small danger" id="btn-del-dim">Remove dimension</button>` : `<span class="term-meta">Built into workspace today</span>`}
+        ${dim.origin === 'proposed' ? `<button type="button" class="small danger" id="btn-del-dim">Remove dimension</button>` : `<span class="term-meta">Built into workspace</span>`}
       </div>
       <div class="row">
         <div class="field"><label for="ed-name">Display name</label><input type="text" id="ed-name" value="${esc(dim.name)}"></div>
@@ -1007,7 +1193,7 @@ links:
       const par = el.querySelector('#new-term-parent');
       const name = inp.value.trim();
       if (!name) return;
-      dim.terms.push({ id: 't' + Date.now() + Math.random().toString(16).slice(2, 5), name, parent: par ? par.value : '', retired: false });
+      dim.terms.push({ id: uid('t'), name, parent: par ? par.value : '', retired: false });
       persist();
       renderAll();
     };
@@ -1061,8 +1247,7 @@ links:
   }
 
   function buildExport(fmt) {
-    const today = new Date().toISOString().slice(0, 10);
-    if (fmt === 'json') return JSON.stringify({ version: 1, updated: today, dimensions: state.dims }, null, 2);
+    if (fmt === 'json') return JSON.stringify({ version: 1, dimensions: state.dims }, null, 2);
     if (fmt === 'md') {
       const out = ['# Proposed workspace taxonomy', '', '| Dimension | Header key | Cardinality | Control | Structure | Applies to | Required |', '| --- | --- | --- | --- | --- | --- | --- |'];
       for (const d of state.dims) out.push(`| ${d.name} | \`${d.key}\` | ${d.cardinality} | ${d.control} | ${d.hierarchy} | ${d.appliesTo.join(', ')} | ${d.requiredAt} |`);
@@ -1076,7 +1261,7 @@ links:
       }
       return out.join('\n');
     }
-    const y = ['version: 1', `updated: ${today}`, 'dimensions:'];
+    const y = ['version: 1', 'dimensions:'];
     for (const d of state.dims) {
       y.push(`  - id: ${d.id}`, `    name: "${d.name.replace(/"/g, '\\"')}"`, `    key: ${d.key}`, `    origin: ${d.origin}`, `    cardinality: ${d.cardinality}`, `    control: ${d.control}`, `    hierarchy: ${d.hierarchy}`, `    required_at: ${d.requiredAt}`, `    applies_to: [${d.appliesTo.join(', ')}]`, `    terms:`);
       for (const t of d.terms) y.push(`      - { slug: ${slugify(t.name)}, title: "${t.name.replace(/"/g, '\\"')}"${t.parent ? `, parent: ${slugify(t.parent)}` : ''}${t.retired ? ', state: retired' : ''} }`);
@@ -1122,17 +1307,618 @@ links:
     setTimeout(() => { msg.textContent = ''; }, 2200);
   });
 
+  /* ==================== WHITEBOARD ==================== */
+  const NS = 'http://www.w3.org/2000/svg';
+  const boardShell = document.getElementById('board-shell');
+  const boardStage = document.getElementById('board-stage');
+  const boardSvg = document.getElementById('board-svg');
+  const gArrows = document.getElementById('wb-layer-arrows');
+  const gItems = document.getElementById('wb-layer-items');
+  const gStrokes = document.getElementById('wb-layer-strokes');
+  const gPreview = document.getElementById('wb-layer-preview');
+  const editorEl = document.getElementById('board-editor');
+  const hintEl = document.getElementById('wb-hint');
+  const countEl = document.getElementById('wb-count');
+  const undoBtn = document.getElementById('wb-undo');
+  const redoBtn = document.getElementById('wb-redo');
+  const widthSelect = document.getElementById('wb-width');
+  const fsBtn = document.getElementById('wb-fullscreen');
+
+  const HINTS = {
+    select: 'Select: drag to move, double-click any box, note or text to edit, Delete to remove.',
+    draw: 'Draw: drag anywhere to sketch freehand.',
+    arrow: 'Arrow: drag from start to end to connect ideas.',
+    box: 'Box: click anywhere to place a labelled box, then type.',
+    sticky: 'Note: click anywhere to place a sticky note, then type.',
+    text: 'Text: click anywhere to type a label directly on the board.',
+    erase: 'Erase: click any stroke, arrow, box, note or text to remove it.'
+  };
+
+  const COLOR_MARKER = {
+    ink: 'url(#wb-arr-ink)',
+    '#2563eb': 'url(#wb-arr-blue)',
+    '#d97706': 'url(#wb-arr-amber)',
+    '#15803d': 'url(#wb-arr-green)',
+    '#dc2626': 'url(#wb-arr-red)'
+  };
+
+  const resolveColor = (c) => (c === 'ink' ? 'var(--fg)' : c);
+
+  function seedModelItems() {
+    return [
+      { id: 's-camp', type: 'box', x: 40, y: 70, w: 200, h: 74, text: 'Campaign\ncampaigns/*.md', color: 'ink' },
+      { id: 's-exp', type: 'box', x: 320, y: 60, w: 230, h: 92, text: 'Experiment\nexperiments/<slug>/\ntasks · results · links', color: '#2563eb' },
+      { id: 's-learn', type: 'box', x: 640, y: 70, w: 220, h: 74, text: 'Learning (claim)\nlearnings/*.md', color: '#15803d' },
+      { id: 's-data', type: 'box', x: 40, y: 260, w: 210, h: 86, text: 'Data file (held)\nSHA-256 confirm gate', color: '#dc2626' },
+      { id: 's-blocks', type: 'box', x: 320, y: 260, w: 540, h: 86, text: 'Building blocks (flat)\nStrategies · Audiences · Channels · Metrics', color: 'ink' },
+      { id: 's-kb', type: 'box', x: 40, y: 440, w: 820, h: 74, text: 'Knowledge base (open folder tree)\nkb/**/*.md · [[wiki links]] · untyped headers', color: 'ink' },
+      { id: 's-note', type: 'sticky', x: 895, y: 70, w: 175, h: 120, text: 'Meeting notes:\nWhere do Topics & Geographies live?', color: '#d97706' },
+      { id: 's-a1', type: 'arrow', x1: 320, y1: 106, x2: 244, y2: 106, color: 'ink', w: 2.5 },
+      { id: 's-a2', type: 'arrow', x1: 550, y1: 95, x2: 636, y2: 95, color: 'ink', w: 2.5 },
+      { id: 's-a3', type: 'arrow', x1: 640, y1: 122, x2: 554, y2: 122, color: 'ink', w: 2.5 },
+      { id: 's-a4', type: 'arrow', x1: 360, y1: 152, x2: 180, y2: 256, color: '#dc2626', w: 2.5 },
+      { id: 's-a5', type: 'arrow', x1: 445, y1: 152, x2: 445, y2: 256, color: 'ink', w: 2.5 },
+      { id: 's-a6', type: 'arrow', x1: 750, y1: 144, x2: 750, y2: 256, color: 'ink', w: 2.5 }
+    ];
+  }
+
+  let boardItems = [];
+  if (hashPayload && hashPayload.board) {
+    boardItems = hashPayload.board;
+  } else {
+    try {
+      const savedBoard = localStorage.getItem(BOARD_STORAGE_KEY);
+      boardItems = savedBoard ? JSON.parse(savedBoard) : seedModelItems();
+    } catch { boardItems = seedModelItems(); }
+  }
+  if (!Array.isArray(boardItems)) boardItems = seedModelItems();
+
+  let wbTool = 'select';
+  let wbColor = 'ink';
+  let wbWidth = 3.5;
+  let wbSelected = null;
+  let wbEditingId = null;
+  let wbHistory = [];
+  let wbFuture = [];
+  let activeDrag = null;
+
+  function saveBoard() {
+    try { localStorage.setItem(BOARD_STORAGE_KEY, JSON.stringify(boardItems)); } catch {}
+  }
+
+  function pushHistory() {
+    wbHistory.push(clone(boardItems));
+    if (wbHistory.length > 60) wbHistory.shift();
+    wbFuture = [];
+    updateHistoryButtons();
+  }
+
+  function updateHistoryButtons() {
+    undoBtn.disabled = wbHistory.length === 0;
+    redoBtn.disabled = wbFuture.length === 0;
+  }
+
+  function svgEl(tag, attrs, parent) {
+    const el = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, String(v));
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+
+  function wrapLines(text, maxChars) {
+    const out = [];
+    for (const para of String(text || '').split('\n')) {
+      if (!para) { out.push(''); continue; }
+      let cur = '';
+      for (const word of para.split(' ')) {
+        if ((cur + ' ' + word).trim().length > maxChars && cur) {
+          out.push(cur);
+          cur = word;
+        } else {
+          cur = (cur + ' ' + word).trim();
+        }
+      }
+      if (cur) out.push(cur);
+    }
+    return out.length ? out : [''];
+  }
+
+  function strokePath(points) {
+    if (!points || points.length === 0) return '';
+    if (points.length === 1) return `M ${points[0][0]} ${points[0][1]} l 0.1 0.1`;
+    let d = `M ${points[0][0]} ${points[0][1]}`;
+    for (let i = 1; i < points.length - 1; i++) {
+      const mx = (points[i][0] + points[i + 1][0]) / 2;
+      const my = (points[i][1] + points[i + 1][1]) / 2;
+      d += ` Q ${points[i][0]} ${points[i][1]}, ${mx} ${my}`;
+    }
+    const last = points[points.length - 1];
+    d += ` L ${last[0]} ${last[1]}`;
+    return d;
+  }
+
+  function renderBoard() {
+    gArrows.textContent = '';
+    gItems.textContent = '';
+    gStrokes.textContent = '';
+
+    for (const item of boardItems) {
+      const isSel = item.id === wbSelected;
+
+      if (item.type === 'arrow') {
+        const g = svgEl('g', { 'data-id': item.id, style: 'cursor:pointer' }, gArrows);
+        svgEl('line', {
+          x1: item.x1, y1: item.y1, x2: item.x2, y2: item.y2,
+          stroke: 'transparent', 'stroke-width': 14
+        }, g);
+        svgEl('line', {
+          x1: item.x1, y1: item.y1, x2: item.x2, y2: item.y2,
+          stroke: resolveColor(item.color || 'ink'),
+          'stroke-width': item.w || 2.5,
+          'stroke-linecap': 'round',
+          'marker-end': COLOR_MARKER[item.color || 'ink'] || COLOR_MARKER.ink
+        }, g);
+        if (isSel) {
+          svgEl('circle', { cx: item.x1, cy: item.y1, r: 5, fill: 'var(--sel-ring)' }, g);
+          svgEl('circle', { cx: item.x2, cy: item.y2, r: 5, fill: 'var(--sel-ring)' }, g);
+        }
+      } else if (item.type === 'stroke') {
+        const g = svgEl('g', { 'data-id': item.id, style: 'cursor:pointer' }, gStrokes);
+        const d = strokePath(item.pts);
+        svgEl('path', { d, fill: 'none', stroke: 'transparent', 'stroke-width': 14, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
+        svgEl('path', {
+          d, fill: 'none',
+          stroke: resolveColor(item.color || 'ink'),
+          'stroke-width': item.w || 3.5,
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+          opacity: isSel ? 0.8 : 1
+        }, g);
+        if (isSel && item.pts.length) {
+          svgEl('circle', { cx: item.pts[0][0], cy: item.pts[0][1], r: 5, fill: 'var(--sel-ring)' }, g);
+        }
+      } else if (item.type === 'box' || item.type === 'sticky') {
+        const g = svgEl('g', { 'data-id': item.id, style: 'cursor:move' }, gItems);
+        const isSticky = item.type === 'sticky';
+        const lines = wrapLines(item.text, Math.max(14, Math.floor((item.w - 22) / 7.8)));
+        const h = Math.max(item.h || 70, lines.length * 19 + 24);
+        item.h = h;
+        svgEl('rect', {
+          x: item.x, y: item.y, width: item.w, height: h, rx: isSticky ? 4 : 8,
+          fill: isSticky ? 'var(--sticky-bg)' : 'var(--bg)',
+          stroke: isSel ? 'var(--sel-ring)' : (isSticky ? 'var(--sticky-border)' : resolveColor(item.color || 'ink')),
+          'stroke-width': isSel ? 2.2 : 1.5
+        }, g);
+        const txt = svgEl('text', {
+          x: item.x + 12, y: item.y + 24,
+          fill: isSticky ? 'var(--sticky-fg)' : 'var(--fg)',
+          'font-family': 'var(--font-sans)',
+          'font-size': '13.5'
+        }, g);
+        lines.forEach((line, idx) => {
+          const ts = svgEl('tspan', {
+            x: item.x + 12,
+            dy: idx === 0 ? '0' : '19',
+            'font-weight': idx === 0 ? '600' : '400'
+          }, txt);
+          ts.textContent = line;
+        });
+      } else if (item.type === 'text') {
+        const g = svgEl('g', { 'data-id': item.id, style: 'cursor:move' }, gItems);
+        const lines = String(item.text || 'Text').split('\n');
+        const maxLen = Math.max(...lines.map((l) => l.length), 4);
+        const bw = Math.max(80, maxLen * 9 + 16);
+        const bh = lines.length * 22 + 12;
+        if (isSel) {
+          svgEl('rect', {
+            x: item.x - 6, y: item.y - 18, width: bw, height: bh, rx: 4,
+            fill: 'none', stroke: 'var(--sel-ring)', 'stroke-width': 1.5, 'stroke-dasharray': '4 3'
+          }, g);
+        }
+        const txt = svgEl('text', {
+          x: item.x, y: item.y,
+          fill: resolveColor(item.color || 'ink'),
+          'font-family': 'var(--font-sans)',
+          'font-size': '16',
+          'font-weight': '600'
+        }, g);
+        lines.forEach((line, idx) => {
+          const ts = svgEl('tspan', { x: item.x, dy: idx === 0 ? '0' : '22' }, txt);
+          ts.textContent = line;
+        });
+      }
+    }
+
+    const n = boardItems.length;
+    countEl.textContent = `${n} ${n === 1 ? 'item' : 'items'}`;
+  }
+
+  function svgPoint(ev) {
+    const pt = boardSvg.createSVGPoint();
+    pt.x = ev.clientX;
+    pt.y = ev.clientY;
+    const ctm = boardSvg.getScreenCTM();
+    if (!ctm) return { x: 0, y: 0 };
+    const p = pt.matrixTransform(ctm.inverse());
+    return { x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 };
+  }
+
+  function svgToStagePx(x, y) {
+    const pt = boardSvg.createSVGPoint();
+    pt.x = x;
+    pt.y = y;
+    const ctm = boardSvg.getScreenCTM();
+    const stageRect = boardStage.getBoundingClientRect();
+    if (!ctm) return { left: 10, top: 10 };
+    const sp = pt.matrixTransform(ctm);
+    return { left: sp.x - stageRect.left, top: sp.y - stageRect.top };
+  }
+
+  function openEditor(item) {
+    wbEditingId = item.id;
+    wbSelected = item.id;
+    renderBoard();
+    const pos = svgToStagePx(item.x, item.type === 'text' ? item.y - 20 : item.y);
+    const w = item.type === 'text' ? 240 : Math.max(180, item.w || 200);
+    const h = item.type === 'text' ? 76 : Math.max(84, item.h || 84);
+    editorEl.style.left = `${Math.max(8, Math.min(boardStage.clientWidth - w - 8, pos.left))}px`;
+    editorEl.style.top = `${Math.max(8, Math.min(boardStage.clientHeight - h - 8, pos.top))}px`;
+    editorEl.style.width = `${Math.min(w, boardStage.clientWidth - 16)}px`;
+    editorEl.style.height = `${h}px`;
+    editorEl.value = item.text || '';
+    editorEl.hidden = false;
+    editorEl.focus();
+    editorEl.select();
+  }
+
+  function commitEditor() {
+    if (!wbEditingId) return;
+    const item = boardItems.find((i) => i.id === wbEditingId);
+    const val = editorEl.value.trim();
+    wbEditingId = null;
+    editorEl.hidden = true;
+    if (!item) return;
+    if (!val && item.type === 'text') {
+      pushHistory();
+      boardItems = boardItems.filter((i) => i.id !== item.id);
+      wbSelected = null;
+    } else if (val !== item.text) {
+      pushHistory();
+      item.text = val || (item.type === 'sticky' ? 'Note' : 'Label');
+    }
+    saveBoard();
+    renderBoard();
+  }
+
+  editorEl.addEventListener('blur', commitEditor);
+  editorEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); commitEditor(); }
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); commitEditor(); }
+  });
+
+  function setTool(tool) {
+    commitEditor();
+    wbTool = tool;
+    boardStage.dataset.tool = tool;
+    hintEl.textContent = HINTS[tool] || '';
+    document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('active-tool', b.dataset.tool === tool));
+  }
+
+  document.querySelectorAll('[data-tool]').forEach((b) => {
+    b.addEventListener('click', () => setTool(b.dataset.tool));
+  });
+
+  document.querySelectorAll('.swatch').forEach((b) => {
+    b.addEventListener('click', () => {
+      wbColor = b.dataset.color;
+      document.querySelectorAll('.swatch').forEach((s) => s.classList.toggle('on', s === b));
+      if (wbSelected) {
+        const item = boardItems.find((i) => i.id === wbSelected);
+        if (item) { pushHistory(); item.color = wbColor; saveBoard(); renderBoard(); }
+      }
+    });
+  });
+
+  widthSelect.addEventListener('change', () => { wbWidth = parseFloat(widthSelect.value) || 3.5; });
+
+  function findItemTarget(target) {
+    const g = target && target.closest ? target.closest('[data-id]') : null;
+    if (!g) return null;
+    return boardItems.find((i) => i.id === g.dataset.id) || null;
+  }
+
+  boardSvg.addEventListener('pointerdown', (ev) => {
+    if (ev.button !== 0) return;
+    if (wbEditingId) commitEditor();
+    const p = svgPoint(ev);
+    const hit = findItemTarget(ev.target);
+
+    if (wbTool === 'erase') {
+      if (hit) {
+        pushHistory();
+        boardItems = boardItems.filter((i) => i.id !== hit.id);
+        if (wbSelected === hit.id) wbSelected = null;
+        saveBoard();
+        renderBoard();
+      }
+      return;
+    }
+
+    if (wbTool === 'box' || wbTool === 'sticky' || wbTool === 'text') {
+      pushHistory();
+      const item = wbTool === 'text'
+        ? { id: uid('txt'), type: 'text', x: p.x, y: p.y, text: '', color: wbColor }
+        : wbTool === 'sticky'
+          ? { id: uid('stk'), type: 'sticky', x: p.x - 85, y: p.y - 50, w: 175, h: 105, text: 'Note', color: '#d97706' }
+          : { id: uid('box'), type: 'box', x: p.x - 100, y: p.y - 38, w: 200, h: 76, text: 'New concept', color: wbColor };
+      boardItems.push(item);
+      saveBoard();
+      renderBoard();
+      openEditor(item);
+      setTool('select');
+      return;
+    }
+
+    if (wbTool === 'draw') {
+      boardSvg.setPointerCapture(ev.pointerId);
+      activeDrag = { kind: 'draw', pts: [[p.x, p.y]], color: wbColor, w: wbWidth };
+      gPreview.textContent = '';
+      svgEl('path', {
+        d: strokePath(activeDrag.pts), fill: 'none',
+        stroke: resolveColor(wbColor), 'stroke-width': wbWidth,
+        'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+      }, gPreview);
+      return;
+    }
+
+    if (wbTool === 'arrow') {
+      boardSvg.setPointerCapture(ev.pointerId);
+      activeDrag = { kind: 'arrow', x1: p.x, y1: p.y, x2: p.x, y2: p.y, color: wbColor, w: Math.max(2, wbWidth * 0.8) };
+      gPreview.textContent = '';
+      svgEl('line', {
+        x1: p.x, y1: p.y, x2: p.x, y2: p.y,
+        stroke: resolveColor(wbColor), 'stroke-width': activeDrag.w,
+        'stroke-linecap': 'round',
+        'marker-end': COLOR_MARKER[wbColor] || COLOR_MARKER.ink
+      }, gPreview);
+      return;
+    }
+
+    if (wbTool === 'select') {
+      if (hit) {
+        wbSelected = hit.id;
+        renderBoard();
+        boardSvg.setPointerCapture(ev.pointerId);
+        activeDrag = { kind: 'move', id: hit.id, startX: p.x, startY: p.y, snap: clone(hit), moved: false };
+      } else {
+        wbSelected = null;
+        renderBoard();
+      }
+    }
+  });
+
+  boardSvg.addEventListener('pointermove', (ev) => {
+    if (!activeDrag) return;
+    const p = svgPoint(ev);
+
+    if (activeDrag.kind === 'draw') {
+      const last = activeDrag.pts[activeDrag.pts.length - 1];
+      if (Math.hypot(p.x - last[0], p.y - last[1]) < 4) return;
+      activeDrag.pts.push([p.x, p.y]);
+      if (gPreview.firstChild) gPreview.firstChild.setAttribute('d', strokePath(activeDrag.pts));
+      return;
+    }
+
+    if (activeDrag.kind === 'arrow') {
+      activeDrag.x2 = p.x;
+      activeDrag.y2 = p.y;
+      if (gPreview.firstChild) {
+        gPreview.firstChild.setAttribute('x2', String(p.x));
+        gPreview.firstChild.setAttribute('y2', String(p.y));
+      }
+      return;
+    }
+
+    if (activeDrag.kind === 'move') {
+      const dx = p.x - activeDrag.startX;
+      const dy = p.y - activeDrag.startY;
+      if (!activeDrag.moved && Math.hypot(dx, dy) < 2) return;
+      if (!activeDrag.moved) {
+        pushHistory();
+        activeDrag.moved = true;
+      }
+      const item = boardItems.find((i) => i.id === activeDrag.id);
+      if (!item) return;
+      const s = activeDrag.snap;
+      if (item.type === 'box' || item.type === 'sticky' || item.type === 'text') {
+        item.x = Math.round((s.x + dx) * 10) / 10;
+        item.y = Math.round((s.y + dy) * 10) / 10;
+      } else if (item.type === 'arrow') {
+        item.x1 = Math.round((s.x1 + dx) * 10) / 10;
+        item.y1 = Math.round((s.y1 + dy) * 10) / 10;
+        item.x2 = Math.round((s.x2 + dx) * 10) / 10;
+        item.y2 = Math.round((s.y2 + dy) * 10) / 10;
+      } else if (item.type === 'stroke') {
+        item.pts = s.pts.map(([x, y]) => [Math.round((x + dx) * 10) / 10, Math.round((y + dy) * 10) / 10]);
+      }
+      renderBoard();
+    }
+  });
+
+  function finishDrag() {
+    if (!activeDrag) return;
+    const d = activeDrag;
+    activeDrag = null;
+    gPreview.textContent = '';
+
+    if (d.kind === 'draw' && d.pts.length > 0) {
+      pushHistory();
+      boardItems.push({ id: uid('str'), type: 'stroke', pts: d.pts, color: d.color, w: d.w });
+      saveBoard();
+      renderBoard();
+    } else if (d.kind === 'arrow' && Math.hypot(d.x2 - d.x1, d.y2 - d.y1) > 8) {
+      pushHistory();
+      boardItems.push({ id: uid('arr'), type: 'arrow', x1: d.x1, y1: d.y1, x2: d.x2, y2: d.y2, color: d.color, w: d.w });
+      saveBoard();
+      renderBoard();
+    } else if (d.kind === 'move' && d.moved) {
+      saveBoard();
+    }
+  }
+
+  boardSvg.addEventListener('pointerup', finishDrag);
+  boardSvg.addEventListener('pointercancel', finishDrag);
+
+  boardSvg.addEventListener('dblclick', (ev) => {
+    const hit = findItemTarget(ev.target);
+    if (hit && (hit.type === 'box' || hit.type === 'sticky' || hit.type === 'text')) {
+      openEditor(hit);
+    }
+  });
+
+  document.getElementById('wb-seed').addEventListener('click', () => {
+    commitEditor();
+    pushHistory();
+    boardItems = seedModelItems();
+    wbSelected = null;
+    saveBoard();
+    renderBoard();
+  });
+
+  document.getElementById('btn-send-to-board').addEventListener('click', () => {
+    commitEditor();
+    if (boardItems.length === 0) {
+      pushHistory();
+      boardItems = seedModelItems();
+      saveBoard();
+      renderBoard();
+    }
+    document.getElementById('whiteboard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  document.getElementById('wb-clear').addEventListener('click', () => {
+    commitEditor();
+    if (boardItems.length === 0) return;
+    pushHistory();
+    boardItems = [];
+    wbSelected = null;
+    saveBoard();
+    renderBoard();
+  });
+
+  undoBtn.addEventListener('click', () => {
+    commitEditor();
+    if (wbHistory.length === 0) return;
+    wbFuture.push(clone(boardItems));
+    boardItems = wbHistory.pop();
+    wbSelected = null;
+    updateHistoryButtons();
+    saveBoard();
+    renderBoard();
+  });
+
+  redoBtn.addEventListener('click', () => {
+    commitEditor();
+    if (wbFuture.length === 0) return;
+    wbHistory.push(clone(boardItems));
+    boardItems = wbFuture.pop();
+    wbSelected = null;
+    updateHistoryButtons();
+    saveBoard();
+    renderBoard();
+  });
+
+  function toggleFullscreen(force) {
+    const on = typeof force === 'boolean' ? force : !boardShell.classList.contains('fullscreen');
+    boardShell.classList.toggle('fullscreen', on);
+    document.body.classList.toggle('wb-fullscreen', on);
+    fsBtn.textContent = on ? 'Exit full screen' : 'Full screen';
+  }
+
+  fsBtn.addEventListener('click', () => toggleFullscreen());
+
+  document.getElementById('wb-export-png').addEventListener('click', () => {
+    commitEditor();
+    const cs = getComputedStyle(document.documentElement);
+    const bg = cs.getPropertyValue('--bg').trim() || '#ffffff';
+    const fg = cs.getPropertyValue('--fg').trim() || '#171717';
+    const stickyBg = cs.getPropertyValue('--sticky-bg').trim() || '#fef3c7';
+    const stickyBorder = cs.getPropertyValue('--sticky-border').trim() || '#d97706';
+    const stickyFg = cs.getPropertyValue('--sticky-fg').trim() || '#171717';
+
+    const prevSel = wbSelected;
+    wbSelected = null;
+    renderBoard();
+    let svgText = new XMLSerializer().serializeToString(boardSvg);
+    wbSelected = prevSel;
+    renderBoard();
+
+    svgText = svgText
+      .replace(/var\(--fg\)/g, fg)
+      .replace(/var\(--bg\)/g, bg)
+      .replace(/var\(--sticky-bg\)/g, stickyBg)
+      .replace(/var\(--sticky-border\)/g, stickyBorder)
+      .replace(/var\(--sticky-fg\)/g, stickyFg)
+      .replace(/var\(--font-sans\)/g, 'system-ui, sans-serif');
+
+    const img = new Image();
+    const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 2200;
+      canvas.height = 1240;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      const a = document.createElement('a');
+      a.download = 'taxonomy-whiteboard.png';
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    };
+    img.src = url;
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if ((e.key === 'Delete' || e.key === 'Backspace') && wbSelected) {
+      e.preventDefault();
+      pushHistory();
+      boardItems = boardItems.filter((i) => i.id !== wbSelected);
+      wbSelected = null;
+      saveBoard();
+      renderBoard();
+    } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) redoBtn.click(); else undoBtn.click();
+    } else if (e.key === 'Escape' && boardShell.classList.contains('fullscreen')) {
+      toggleFullscreen(false);
+    }
+  });
+
   document.getElementById('btn-share-link').addEventListener('click', async () => {
     const msg = document.getElementById('share-msg');
-    const encoded = encodeState({ dims: state.dims, selectedId: state.selectedId, sampleKey: state.sampleKey, picks: state.picks, exportFmt: state.exportFmt });
+    const payload = { dims: state.dims, selectedId: state.selectedId, sampleKey: state.sampleKey, picks: state.picks, exportFmt: state.exportFmt, board: boardItems };
+    let encoded = encodeState(payload);
+    let note = 'Shareable link copied';
+    if (encoded.length > 24000) {
+      delete payload.board;
+      encoded = encodeState(payload);
+      note = 'Link copied (workbench only — whiteboard too large for URL)';
+    }
     const url = `${location.origin}${location.pathname}#draft=${encoded}`;
     history.replaceState(null, '', `#draft=${encoded}`);
-    try { await navigator.clipboard.writeText(url); msg.textContent = 'Shareable link copied'; }
+    try { await navigator.clipboard.writeText(url); msg.textContent = note; }
     catch { msg.textContent = 'Link updated in address bar'; }
-    setTimeout(() => { msg.textContent = ''; }, 3000);
+    setTimeout(() => { msg.textContent = ''; }, 3200);
   });
 
   renderAll();
+  renderBoard();
+  updateHistoryButtons();
 })();
 </script>
 </body>
